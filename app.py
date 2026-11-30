@@ -1,10 +1,13 @@
+import eventlet
+eventlet.monkey_patch()
+
 import os, random, string
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, join_room, emit
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret")
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet")
 
 rooms = {}
 
