@@ -33,6 +33,13 @@ socket.on("state", s => {
   $("codeDisplay").textContent = s.code;
   $("roundDisplay").textContent = s.round;
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
+  // Schul-Gong abspielen, sobald eine neue Frage freigegeben wird
+  const currentQuestionText = s.question ? s.question.text : null;
+  if (s.phase === "answering" && currentQuestionText && currentQuestionText !== lastQuestionText) {
+    gongAudio.currentTime = 0;
+    gongAudio.play().catch(err => console.log("Audio-Autoplay vom Browser blockiert:", err));
+  }
+  lastQuestionText = currentQuestionText;
   
   const isHost = (role === "host");
   $("players").innerHTML = s.players.map(p => `
