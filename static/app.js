@@ -146,10 +146,9 @@ function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-// Automatische Abgabe erzwingen, wenn der Timer abläuft
+// Automatische Abgabe erzwingen, wenn der Timer abläuft und der Spieler nicht geklickt hat
 socket.on("force_submit", () => {
   if (role === "player") {
-    // Nur absenden, wenn der Spieler noch nicht manuell geklickt hat
     const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
     socket.emit("submit_answer", { code, drawing: dataUrl });
   }
