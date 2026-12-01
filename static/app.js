@@ -1,7 +1,8 @@
 const socket = io();
 let code = null, role = null, playerId = null, latestAnswers = [];
 const $ = id => document.getElementById(id);
-// Schul-Gong Audio laden
+
+// --- HIER NEU EINFÜGEN ---
 const gongAudio = new Audio("/static/sounds/gong.mp3");
 let lastQuestionText = null;
 
@@ -33,6 +34,12 @@ socket.on("state", s => {
   $("codeDisplay").textContent = s.code;
   $("roundDisplay").textContent = s.round;
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
+  
+  // ... (hier steht der Code für die Spielerliste) ...
+
+  $("questionBox").textContent = s.question ? `${s.question.category}: ${s.question.text}` : "Warte auf den Moderator …";
+
+  // --- HIER NEU EINFÜGEN ---
   // Schul-Gong abspielen, sobald eine neue Frage freigegeben wird
   const currentQuestionText = s.question ? s.question.text : null;
   if (s.phase === "answering" && currentQuestionText && currentQuestionText !== lastQuestionText) {
@@ -40,6 +47,10 @@ socket.on("state", s => {
     gongAudio.play().catch(err => console.log("Audio-Autoplay vom Browser blockiert:", err));
   }
   lastQuestionText = currentQuestionText;
+  // -------------------------
+
+  // ... (der restliche Code vom state-Block) ...
+});
   
   const isHost = (role === "host");
   $("players").innerHTML = s.players.map(p => `
