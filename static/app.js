@@ -175,3 +175,18 @@ socket.on("force_submit", () => {
     socket.emit("submit_answer", { code, drawing: dataUrl });
   }
 });
+
+// Outro abspielen (für alle, wenn jemand stirbt)
+socket.on("play_outro", () => {
+  outroAudio.currentTime = 0;
+  outroAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
+
+// Schaden-Sound abspielen (NUR für den betroffenen Spieler mit Zufalls-Sound)
+socket.on("play_damage_sound", data => {
+  const soundName = data.sound;
+  if (damageAudios[soundName]) {
+    damageAudios[soundName].currentTime = 0;
+    damageAudios[soundName].play().catch(err => console.log("Audio blockiert:", err));
+  }
+});
