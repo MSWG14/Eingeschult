@@ -166,17 +166,34 @@ def award(data):
     room = rooms.get(code)
     if not room or room["host"] != request.sid:
         return
-    player = room["players"].get(data.get("player_id"))
+    
+    player_id = data.get("player_id")
+    player = room["players"].get(player_id)
     if not player:
         return
+    
     if data.get("bonus_life"):
         player["lives"] += 1
         if player["lives"] > 0:
             player["alive"] = True
     elif not data.get("correct"):
         player["lives"] = max(0, player["lives"] - 1)
+        
+        # Prüfen, ob der Spieler stirbt (0 Leben)
         if player["lives"] == 0:
             player["alive"] = False
+            # Outro-Song für ALLE im Raum abspielen
+            socketio.emit("play_outro", {}, to=code)
+        else:
+            # Zufallsauswahl für Leben verlieren (nur für diesen Spieler)
+            # Wahrscheinlichkeiten: goof (5%), jewish (5%), loss1 (30%), loss2 (30%), loss3 (30%)
+            sounds = ["goof", "jewish", "loss1", "loss2", "loss3"]
+            weights = [0.05, 0.05, 0.30, 0.30, 0.30]
+            chosen_sound = random.choices(sounds, weights=weights, k=1)[0]
+            
+            # Sound NUR an diesen spezifischen Spieler senden
+            socketio.emit("play_damage_sound", {"sound": chosen_sound}, to=player_id)
+            
     broadcast(code)
 
 @socketio.on("next_question")
