@@ -75,8 +75,7 @@ socket.on("state", s => {
     $("sharedGalleryContainer").classList.remove("hidden");
   } else {
     $("sharedGalleryContainer").classList.add("hidden");
-    if(role === "player") $("sentStatus").textContent = "";
-  }
+    if(role === "player") $("sentStatus").textContent = ""; }
 });
 
 socket.on("answers_revealed", answers => {
