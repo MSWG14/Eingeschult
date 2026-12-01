@@ -1,6 +1,9 @@
 const socket = io();
 let code = null, role = null, playerId = null, latestAnswers = [];
 const $ = id => document.getElementById(id);
+// Schul-Gong Audio laden
+const gongAudio = new Audio("/static/sounds/gong.mp3");
+let lastQuestionText = null;
 
 function enterRoom(newRole, roomCode){
   role = newRole; 
