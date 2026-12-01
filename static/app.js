@@ -2,8 +2,18 @@ const socket = io();
 let code = null, role = null, playerId = null, latestAnswers = [];
 const $ = id => document.getElementById(id);
 
-// Schul-Gong Audio laden
+// Sounds laden
 const gongAudio = new Audio("/static/sounds/gong.mp3");
+const outroAudio = new Audio("/static/sounds/outro.mp3");
+
+const damageAudios = {
+  "goof": new Audio("/static/sounds/goof.mp3"),
+  "jewish": new Audio("/static/sounds/jewish.mp3"),
+  "loss1": new Audio("/static/sounds/loss1.mp3"),
+  "loss2": new Audio("/static/sounds/loss2.mp3"),
+  "loss3": new Audio("/static/sounds/loss3.mp3")
+};
+
 let lastQuestionText = null;
 
 function enterRoom(newRole, roomCode){
