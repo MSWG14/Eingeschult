@@ -90,19 +90,19 @@ def run_timer(code, round_num, duration):
     
     room = rooms.get(code)
     if room and room["round"] == round_num and room["phase"] == "answering":
-        # Zeit abgelaufen! Wir setzen die Phase auf "revealed"
+        # 1. Zuerst fordern wir alle Spieler auf, blitzschnell ihr aktuelles Bild hochzuladen
+        socketio.emit("force_submit", {}, to=code)
+        
+        # Kurze Sicherheitspause von 0.3 Sekunden, damit die automatische Abgabe beim Server ankommt
+        socketio.sleep(0.3)
+        
         room["phase"] = "revealed"
         room["time_left"] = 0
-        
-        # WICHTIG: Alle Spieler, die noch keine Antwort eingereicht haben, 
-        # fordern wir über den State-Broadcast auf, ihre aktuelle Zeichnung 
-        # blitzschnell hochzuladen (oder der Server schließt sie ein).
         
         answers_data = [
             {"id": a["id"], "name": a["name"], "drawing": a["drawing"]}
             for a in room["answers"].values()
         ]
-        socketio.emit("force_submit", {}, to=code)
         socketio.emit("answers_revealed", answers_data, to=code)
         broadcast(code)
 
