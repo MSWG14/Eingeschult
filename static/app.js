@@ -212,6 +212,8 @@ $("useJokerBtn").onclick = () => {
   if(role === "player") {
     socket.emit("use_joker", {code});
     $("sentStatus").textContent = "Joker eingesetzt! Runde geskippt.";
+    // Sofort die Tool-Leiste verstecken, damit keine Buttons mehr da sind!
+    $("playerTools").classList.add("hidden");
   }
 };
 
