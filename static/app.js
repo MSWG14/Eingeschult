@@ -47,7 +47,7 @@ socket.on("state", s => {
   $("roundDisplay").textContent = s.round;
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
   
-  const isHost = (role === "host");
+ const isHost = (role === "host");
   $("players").innerHTML = s.players.map(p => `
     <div class="player" style="align-items:center;">
       <span>
@@ -58,7 +58,11 @@ socket.on("state", s => {
       <span style="display:flex;align-items:center;gap:10px;">
         <span>❤️ ${p.lives}</span>
         <span>🃏 ${p.jokers}</span>
-        ${isHost ? `<button style="padding:4px 8px;margin:0;font-size:12px;background:var(--green);color:#101116;" onclick="giveBonusLife('${p.id}')">+1</button><button class="secondary" style="padding:4px 8px;margin:0;font-size:12px;" onclick="score('${p.id}',false)" title="Leben abziehen">−1</button>` : ''}
+        ${isHost ? (
+          p.joker_active 
+            ? '<span style="font-size:12px; color:var(--orange);">Geschützt</span>' 
+            : `<button style="padding:4px 8px;margin:0;font-size:12px;background:var(--green);color:#101116;" onclick="giveBonusLife('${p.id}')">+1</button><button class="secondary" style="padding:4px 8px;margin:0;font-size:12px;" onclick="score('${p.id}',false)" title="Leben abziehen">−1</button>`
+        ) : ''}
       </span>
     </div>
   `).join("") || "<p>Noch keine Spieler.</p>";
