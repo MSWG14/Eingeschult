@@ -192,3 +192,9 @@ socket.on("play_damage_sound", data => {
     damageAudios[soundName].play().catch(err => console.log("Audio blockiert:", err));
   }
 });
+
+// Countdown-Sound abspielen, wenn der Timer bei 9 Sekunden ist (für alle)
+socket.on("play_countdown", () => {
+  countdownAudio.currentTime = 0;
+  countdownAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
