@@ -14,6 +14,8 @@ const damageAudios = {
   "loss3": new Audio("/static/sounds/loss3.mp3")
 };
 
+// Countdown-Sound laden
+const countdownAudio = new Audio("/static/sounds/countdown.mp3");
 let lastQuestionText = null;
 
 function enterRoom(newRole, roomCode){
