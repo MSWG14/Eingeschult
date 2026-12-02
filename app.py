@@ -21,6 +21,10 @@ def public_state(code):
     room = rooms.get(code)
     if not room:
         return None
+    
+    # Eine Liste der Spieler, die in dieser Runde einen Joker genutzt haben
+    used_this_round = room.get("joker_used_this_round", set())
+    
     return {
         "code": code,
         "players": [
@@ -29,7 +33,8 @@ def public_state(code):
                 "name": p["name"], 
                 "lives": p["lives"], 
                 "alive": p["alive"],
-                "jokers": p.get("jokers", 2) # Joker-Stand an alle übertragen
+                "jokers": p.get("jokers", 2),
+                "joker_active": p["id"] in used_this_round # NEU: Sendet an alle, ob Joker aktiv ist
             }
             for p in room["players"].values()
         ],
@@ -154,7 +159,6 @@ def submit_answer(data):
     socketio.emit("answer_received", {"name": player["name"]}, to=room["host"])
     broadcast(code)
 
-# NEU: Joker einlösen Event
 @socketio.on("use_joker")
 def use_joker(data):
     code = data.get("code")
@@ -165,7 +169,6 @@ def use_joker(data):
     player_id = request.sid
     player = room["players"].get(player_id)
     
-    # Prüfen, ob Spieler lebt, noch Joker hat und in dieser Runde noch keinen genutzt hat
     if player and player["alive"] and player.get("jokers", 0) > 0:
         if "joker_used_this_round" not in room:
             room["joker_used_this_round"] = set()
@@ -174,7 +177,6 @@ def use_joker(data):
             player["jokers"] -= 1
             room["joker_used_this_round"].add(player_id)
             
-            # Automatische leere Abgabe, damit er nichts abgeben muss aber in der Runde sicher ist
             room["answers"][player_id] = {
                 "id": player_id,
                 "name": player["name"],
@@ -214,6 +216,11 @@ def award(data):
         if player["lives"] > 0:
             player["alive"] = True
     elif not data.get("correct"):
+        # NEU: Prüfen, ob der Spieler in dieser Runde einen Joker eingesetzt hat -> Abzug verbieten!
+        used_this_round = room.get("joker_used_this_round", set())
+        if player_id in used_this_round:
+            return # Abbruch: Kein Leben abziehen, da durch Joker geschützt!
+            
         player["lives"] = max(0, player["lives"] - 1)
         
         if player["lives"] == 0:
