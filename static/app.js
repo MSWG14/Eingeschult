@@ -214,3 +214,9 @@ $("useJokerBtn").onclick = () => {
     $("sentStatus").textContent = "Joker eingesetzt! Runde geskippt.";
   }
 };
+
+// Joker-Sound für alle abspielen
+socket.on("play_joker_sound", data => {
+  jokerAudio.currentTime = 0;
+  jokerAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
