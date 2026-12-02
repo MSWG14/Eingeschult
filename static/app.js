@@ -50,11 +50,15 @@ socket.on("state", s => {
   const isHost = (role === "host");
   $("players").innerHTML = s.players.map(p => `
     <div class="player" style="align-items:center;">
-      <span>${escapeHtml(p.name)} ${p.alive ? "" : "(ausgeschieden)"}</span>
+      <span>
+        ${escapeHtml(p.name)} 
+        ${p.alive ? "" : "(ausgeschieden)"}
+        ${p.joker_active ? '<b style="color: var(--orange); margin-left: 6px;">(🃏 Joker aktiv)</b>' : ''}
+      </span>
       <span style="display:flex;align-items:center;gap:10px;">
         <span>❤️ ${p.lives}</span>
-        <span>🃏 ${p.jokers} Joker</span> <!-- NEU: Joker-Anzeige für alle sichtbar -->
-        ${isHost ? `<button style="padding:4px 8px;margin:0;font-size:12px;background:var(--green);color:#101116;" onclick="giveBonusLife('${p.id}')">+1</button><button class="secondary" style="padding:4px 8px;margin:0;font-size:12px;" onclick="score('${p.id}',false)">−1</button>` : ''}
+        <span>🃏 ${p.jokers}</span>
+        ${isHost ? `<button style="padding:4px 8px;margin:0;font-size:12px;background:var(--green);color:#101116;" onclick="giveBonusLife('${p.id}')">+1</button><button class="secondary" style="padding:4px 8px;margin:0;font-size:12px;" onclick="score('${p.id}',false)" title="Leben abziehen">−1</button>` : ''}
       </span>
     </div>
   `).join("") || "<p>Noch keine Spieler.</p>";
