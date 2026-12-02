@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 // Sounds laden
 const gongAudio = new Audio("/static/sounds/gong.mp3");
 const outroAudio = new Audio("/static/sounds/outro.mp3");
-
+const jokerAudio = new Audio("/static/sounds/joker.mp3");
 const damageAudios = {
   "goof": new Audio("/static/sounds/goof.mp3"),
   "jewish": new Audio("/static/sounds/jewish.mp3"),
