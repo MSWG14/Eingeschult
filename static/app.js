@@ -51,9 +51,10 @@ socket.on("state", s => {
   $("players").innerHTML = s.players.map(p => `
     <div class="player" style="align-items:center;">
       <span>${escapeHtml(p.name)} ${p.alive ? "" : "(ausgeschieden)"}</span>
-      <span style="display:flex;align-items:center;gap:6px;">
-        <span>${p.lives} Leben</span>
-        ${isHost ? `<button style="padding:4px 8px;margin:0;font-size:12px;background:var(--green);color:#101116;" onclick="giveBonusLife('${p.id}')" title="Bonusleben geben">+1</button><button class="secondary" style="padding:4px 8px;margin:0;font-size:12px;" onclick="score('${p.id}',false)" title="Leben abziehen">−1</button>` : ''}
+      <span style="display:flex;align-items:center;gap:10px;">
+        <span>❤️ ${p.lives}</span>
+        <span>🃏 ${p.jokers} Joker</span> <!-- NEU: Joker-Anzeige für alle sichtbar -->
+        ${isHost ? `<button style="padding:4px 8px;margin:0;font-size:12px;background:var(--green);color:#101116;" onclick="giveBonusLife('${p.id}')">+1</button><button class="secondary" style="padding:4px 8px;margin:0;font-size:12px;" onclick="score('${p.id}',false)">−1</button>` : ''}
       </span>
     </div>
   `).join("") || "<p>Noch keine Spieler.</p>";
@@ -198,3 +199,10 @@ socket.on("play_countdown", () => {
   countdownAudio.currentTime = 0;
   countdownAudio.play().catch(err => console.log("Audio blockiert:", err));
 });
+
+$("useJokerBtn").onclick = () => {
+  if(role === "player") {
+    socket.emit("use_joker", {code});
+    $("sentStatus").textContent = "Joker eingesetzt! Runde geskippt.";
+  }
+};
