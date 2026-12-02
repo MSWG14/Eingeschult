@@ -24,7 +24,13 @@ def public_state(code):
     return {
         "code": code,
         "players": [
-            {"id": p["id"], "name": p["name"], "lives": p["lives"], "alive": p["alive"]}
+            {
+                "id": p["id"], 
+                "name": p["name"], 
+                "lives": p["lives"], 
+                "alive": p["alive"],
+                "jokers": p.get("jokers", 2) # Joker-Stand an alle übertragen
+            }
             for p in room["players"].values()
         ],
         "question": room["question"],
@@ -49,7 +55,8 @@ def create_room(data):
     code = new_code()
     rooms[code] = {
         "host": request.sid, "players": {}, "question": None,
-        "round": 1, "answers": {}, "phase": "lobby", "time_left": 0
+        "round": 1, "answers": {}, "phase": "lobby", "time_left": 0,
+        "joker_used_this_round": set()
     }
     join_room(code)
     emit("room_created", {"code": code})
@@ -64,7 +71,8 @@ def handle_join(data):
         emit("error_message", {"message": "Diesen Spielcode gibt es nicht."})
         return
     player_id = request.sid
-    room["players"][player_id] = {"id": player_id, "name": name, "lives": 3, "alive": True}
+    # Jeder Spieler startet mit 3 Leben und 2 Jokern
+    room["players"][player_id] = {"id": player_id, "name": name, "lives": 3, "alive": True, "jokers": 2}
     join_room(code)
     emit("joined", {"code": code, "player_id": player_id})
     broadcast(code)
@@ -86,7 +94,6 @@ def run_timer(code, round_num, duration):
         room["time_left"] = remaining
         broadcast(code)
         
-        # NEU: Wenn genau noch 9 Sekunden übrig sind, den Countdown-Sound für ALLE starten
         if remaining == 9:
             socketio.emit("play_countdown", {}, to=code)
             
@@ -127,6 +134,7 @@ def show_question(data):
     room["answers"] = {}
     room["phase"] = "answering"
     room["time_left"] = time_limit
+    room["joker_used_this_round"] = set() # Joker-Beschränkung für die neue Runde zurücksetzen
     broadcast(code)
     socketio.start_background_task(run_timer, code, room["round"], time_limit)
 
@@ -145,6 +153,34 @@ def submit_answer(data):
     }
     socketio.emit("answer_received", {"name": player["name"]}, to=room["host"])
     broadcast(code)
+
+# NEU: Joker einlösen Event
+@socketio.on("use_joker")
+def use_joker(data):
+    code = data.get("code")
+    room = rooms.get(code)
+    if not room or room["phase"] != "answering":
+        return
+    
+    player_id = request.sid
+    player = room["players"].get(player_id)
+    
+    # Prüfen, ob Spieler lebt, noch Joker hat und in dieser Runde noch keinen genutzt hat
+    if player and player["alive"] and player.get("jokers", 0) > 0:
+        if "joker_used_this_round" not in room:
+            room["joker_used_this_round"] = set()
+            
+        if player_id not in room["joker_used_this_round"]:
+            player["jokers"] -= 1
+            room["joker_used_this_round"].add(player_id)
+            
+            # Automatische leere Abgabe, damit er nichts abgeben muss aber in der Runde sicher ist
+            room["answers"][player_id] = {
+                "id": player_id,
+                "name": player["name"],
+                "drawing": ""
+            }
+            broadcast(code)
 
 @socketio.on("reveal_answers")
 def reveal_answers(data):
@@ -180,19 +216,13 @@ def award(data):
     elif not data.get("correct"):
         player["lives"] = max(0, player["lives"] - 1)
         
-        # Prüfen, ob der Spieler stirbt (0 Leben)
         if player["lives"] == 0:
             player["alive"] = False
-            # Outro-Song für ALLE im Raum abspielen
             socketio.emit("play_outro", {}, to=code)
         else:
-            # Zufallsauswahl für Leben verlieren (nur für diesen Spieler)
-            # Wahrscheinlichkeiten: goof (5%), jewish (5%), loss1 (30%), loss2 (30%), loss3 (30%)
             sounds = ["goof", "jewish", "loss1", "loss2", "loss3"]
             weights = [0.05, 0.05, 0.30, 0.30, 0.30]
             chosen_sound = random.choices(sounds, weights=weights, k=1)[0]
-            
-            # Sound NUR an diesen spezifischen Spieler senden
             socketio.emit("play_damage_sound", {"sound": chosen_sound}, to=player_id)
             
     broadcast(code)
@@ -208,6 +238,7 @@ def next_question(data):
     room["round"] += 1
     room["phase"] = "playing"
     room["time_left"] = 0
+    room["joker_used_this_round"] = set()
     broadcast(code)
 
 @socketio.on("disconnect")
