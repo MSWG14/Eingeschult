@@ -182,6 +182,8 @@ def use_joker(data):
                 "name": player["name"],
                 "drawing": ""
             }
+            
+            socketio.emit("play_joker_sound", {"name": player["name"]}, to=code)
             broadcast(code)
 
 @socketio.on("reveal_answers")
