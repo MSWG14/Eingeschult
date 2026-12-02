@@ -85,17 +85,18 @@ def run_timer(code, round_num, duration):
             break
         room["time_left"] = remaining
         broadcast(code)
+        
+        # NEU: Wenn genau noch 9 Sekunden übrig sind, den Countdown-Sound für ALLE starten
+        if remaining == 9:
+            socketio.emit("play_countdown", {}, to=code)
+            
         if remaining > 0:
             socketio.sleep(1)
     
     room = rooms.get(code)
     if room and room["round"] == round_num and room["phase"] == "answering":
-        # 1. Zuerst fordern wir alle Spieler auf, blitzschnell ihr aktuelles Bild hochzuladen
         socketio.emit("force_submit", {}, to=code)
-        
-        # Kurze Sicherheitspause von 0.3 Sekunden, damit die automatische Abgabe beim Server ankommt
         socketio.sleep(0.3)
-        
         room["phase"] = "revealed"
         room["time_left"] = 0
         
