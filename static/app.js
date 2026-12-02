@@ -83,6 +83,19 @@ socket.on("state", s => {
   }
   lastQuestionText = currentQuestionText;
   
+  // Spieler-Werkzeuge (Whiteboard/Buttons) verbergen, falls abgegeben wurde ODER Joker aktiv ist
+  if (role === "player") {
+    const hasSubmitted = s.answers.some(a => a.id === playerId);
+    const myData = s.players.find(p => p.id === playerId);
+    const isProtected = myData && myData.joker_active;
+
+    if (s.phase === "answering" && !hasSubmitted && !isProtected) {
+      $("playerTools").classList.remove("hidden");
+    } else {
+      $("playerTools").classList.add("hidden");
+    }
+  }
+
   if(s.phase === "revealed") {
     $("sharedGalleryContainer").classList.remove("hidden");
   } else {
@@ -137,88 +150,4 @@ ctx.lineCap = "round";
 let drawing = false, last = null;
 function pos(e){
   const r = canvas.getBoundingClientRect();
-  return {x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height};
-}
-
-canvas.addEventListener("pointerdown", e => { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener("pointermove", e => {
-  if(!drawing) return;
-  const p = pos(e);
-  ctx.beginPath();
-  ctx.moveTo(last.x, last.y);
-  ctx.lineTo(p.x, p.y);
-  ctx.stroke();
-  last = p;
-});
-canvas.addEventListener("pointerup", () => drawing = false);
-canvas.addEventListener("pointercancel", () => drawing = false);
-
-$("clearBoard").onclick = () => {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-};
-
-function submitMyAnswer() {
-  if(role !== "player") return;
-  socket.emit("submit_answer", {code, drawing: canvas.toDataURL("image/jpeg", 0.65)});
-  $("sentStatus").textContent = "Antwort abgegeben!";
-}
-
-$("sendAnswer").onclick = submitMyAnswer;
-
-let lastPhase = "lobby";
-socket.on("state", s => {
-  if(lastPhase === "answering" && s.phase === "revealed" && role === "player") {
-    submitMyAnswer();
-  }
-  lastPhase = s.phase;
-});
-
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-// Automatische Abgabe erzwingen, wenn der Timer abläuft und der Spieler nicht geklickt hat
-socket.on("force_submit", () => {
-  if (role === "player") {
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
-    socket.emit("submit_answer", { code, drawing: dataUrl });
-  }
-});
-
-// Outro abspielen (für alle, wenn jemand stirbt)
-socket.on("play_outro", () => {
-  outroAudio.currentTime = 0;
-  outroAudio.play().catch(err => console.log("Audio blockiert:", err));
-});
-
-// Schaden-Sound abspielen (NUR für den betroffenen Spieler mit Zufalls-Sound)
-socket.on("play_damage_sound", data => {
-  const soundName = data.sound;
-  if (damageAudios[soundName]) {
-    damageAudios[soundName].currentTime = 0;
-    damageAudios[soundName].play().catch(err => console.log("Audio blockiert:", err));
-  }
-});
-
-// Countdown-Sound abspielen, wenn der Timer bei 9 Sekunden ist (für alle)
-socket.on("play_countdown", () => {
-  countdownAudio.currentTime = 0;
-  countdownAudio.play().catch(err => console.log("Audio blockiert:", err));
-});
-
-$("useJokerBtn").onclick = () => {
-  if(role === "player") {
-    socket.emit("use_joker", {code});
-    $("sentStatus").textContent = "Joker eingesetzt! Runde geskippt.";
-    // Sofort die Tool-Leiste verstecken, damit keine Buttons mehr da sind!
-    $("playerTools").classList.add("hidden");
-  }
-};
-
-// Joker-Sound für alle abspielen
-socket.on("play_joker_sound", data => {
-  jokerAudio.currentTime = 0;
-  jokerAudio.play().catch(err => console.log("Audio blockiert:", err));
-});
+  return {x: (e.clientX - r.left) * canvas.width / r.width
