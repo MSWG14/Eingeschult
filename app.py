@@ -29,14 +29,14 @@ def public_state(code):
     
     return {
         "code": code,
-       "players": [
+        "players": [
             {
                 "id": p["id"], 
                 "name": p["name"], 
                 "lives": p["lives"], 
                 "alive": p["alive"],
                 "jokers": p.get("jokers", 2),
-                "spickers": p.get("spickers", 2), # NEU
+                "spickers": p.get("spickers", 2),
                 "joker_active": p["id"] in used_this_round,
                 "spicker_active": p["id"] in spicker_used
             }
@@ -70,7 +70,9 @@ def create_room(data):
         "joker_used_this_round": set(),
         "spicker_used_this_round": set(),
         "spicker_targets": {},
-        "live_drawings": {}
+        "live_drawings": {},
+        "default_jokers": 2,
+        "default_spickers": 2
     }
     join_room(code)
     emit("room_created", {"code": code})
@@ -85,7 +87,7 @@ def handle_join(data):
         emit("error_message", {"message": "Diesen Spielcode gibt es nicht."})
         return
     player_id = request.sid
-    # Übernehme die im Raum hinterlegten Start-Werte (Standard: je 2)
+    
     jokers_count = room.get("default_jokers", 2)
     spickers_count = room.get("default_spickers", 2)
     
@@ -104,7 +106,6 @@ def start_game(data):
     if not room or room["host"] != request.sid:
         return
     
-    # Werte aus dem Frontend auslesen (mit Fallback auf 2)
     try:
         room["default_jokers"] = int(data.get("start_jokers", 2))
     except:
@@ -115,13 +116,20 @@ def start_game(data):
     except:
         room["default_spickers"] = 2
         
-    # Aktualisiere direkt alle bereits beigetretenen Spieler mit diesen Startwerten
     for p in room["players"].values():
         p["jokers"] = room["default_jokers"]
         p["spickers"] = room["default_spickers"]
 
     room["phase"] = "playing"
     broadcast(code)
+
+def run_timer(code, round_num, duration):
+    for remaining in range(duration, -1, -1):
+        room = rooms.get(code)
+        if not room or room["round"] != round_num or room["phase"] != "answering":
+            break
+        room["time_left"] = remaining
+        broadcast(code)
         
         if remaining == 9:
             socketio.emit("play_countdown", {}, to=code)
@@ -213,7 +221,6 @@ def use_joker(data):
         if "joker_used_this_round" not in room:
             room["joker_used_this_round"] = set()
             
-        # Joker kann nicht genutzt werden, wenn in dieser Runde bereits der Spicker aktiv ist
         used_spickers = room.get("spicker_used_this_round", set())
         if player_id not in room["joker_used_this_round"] and player_id not in used_spickers:
             player["jokers"] -= 1
@@ -242,9 +249,8 @@ def use_spicker(data):
     used_jokers = room.get("joker_used_this_round", set())
     used_spickers = room.get("spicker_used_this_round", set())
     
-    # NEU: Prüfen ob Spieler lebt, Spicker übrig hat, und noch nicht gespickt/gejokert hat
     if player and player["alive"] and player.get("spickers", 0) > 0 and player_id not in used_jokers and player_id not in used_spickers:
-        player["spickers"] -= 1 # Spicker verbrauchen!
+        player["spickers"] -= 1
         if "spicker_used_this_round" not in room:
             room["spicker_used_this_round"] = set()
         room["spicker_used_this_round"].add(player_id)
