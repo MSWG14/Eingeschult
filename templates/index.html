@@ -87,4 +87,41 @@
         </div>
 
         <!-- Massen-Import Bereich -->
-        <div style="background: #2
+        <div style="background: #222; padding: 10px; border-radius: 6px; border: 1px solid #444; margin-bottom: 10px;">
+          <h4 style="margin: 0 0 5px 0; color: #3498db; font-size: 14px;">Fragen-Massenimport (Block-Modus)</h4>
+          <p style="font-size: 11px; color: #aaa; margin: 0 0 5px 0;">
+            Zeile 1: Kategorie | Zeile 2: Frage | Zeile 3: Richtige Antwort
+          </p>
+          <textarea id="bulkQuestionsInput" placeholder="Geschichte&#10;Wann war die Gründung Roms?&#10;753 v. Chr." style="width: 100%; height: 60px; padding: 6px; background: #111; color: #fff; border: 1px solid #555; border-radius: 4px; font-family: monospace; font-size: 12px;"></textarea>
+          <div style="display: flex; gap: 10px; margin-top: 5px; align-items: center;">
+            <button id="importBulkBtn" style="background: #3498db; color: white; padding: 4px 10px; font-size: 12px;">📥 In Warteschlange laden</button>
+            <span id="queueInfo" style="font-size: 12px; font-weight: bold; color: var(--orange);">0 Fragen in Warteschlange</span>
+          </div>
+        </div>
+
+        <!-- Warteschlangen-Start & Rundensteuerung -->
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button id="nextQueueQuestionBtn" style="background: #e67e22; color: white; font-weight: bold;">▶️ Nächste Queue-Frage</button>
+          <button id="revealAnswers" class="secondary">Ergebnisse aufdecken</button>
+          <button id="nextQuestion" class="secondary">Nächste Runde</button>
+        </div>
+      </div>
+      
+      <!-- Shared Answer Gallery -->
+      <div id="sharedGalleryContainer" class="hidden">
+        <h3>Antworten aller Spieler</h3>
+        <div id="answerGallery" class="gallery"></div>
+      </div>
+    </section>
+    <aside class="panel">
+      <h2>Spieler</h2><div id="players"></div>
+      <p class="hint" id="roleHint">Moderator: Bewerte Antworten mit Leben abziehen falls nötig.</p>
+      <div id="scoring" class="hidden"></div>
+    </aside>
+  </div>
+</section>
+</main>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
