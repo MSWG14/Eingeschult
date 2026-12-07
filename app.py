@@ -84,7 +84,14 @@ def handle_join(data):
         emit("error_message", {"message": "Diesen Spielcode gibt es nicht."})
         return
     player_id = request.sid
-    room["players"][player_id] = {"id": player_id, "name": name, "lives": 3, "alive": True, "jokers": 2}
+    # Übernehme die im Raum hinterlegten Start-Werte (Standard: je 2)
+    jokers_count = room.get("default_jokers", 2)
+    spickers_count = room.get("default_spickers", 2)
+    
+    room["players"][player_id] = {
+        "id": player_id, "name": name, "lives": 3, "alive": True, 
+        "jokers": jokers_count, "spickers": spickers_count
+    }
     join_room(code)
     emit("joined", {"code": code, "player_id": player_id})
     broadcast(code)
