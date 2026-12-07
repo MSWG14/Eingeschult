@@ -52,8 +52,8 @@ def public_state(code):
         "time_left": room.get("time_left", 0),
         "spicker_targets": spicker_targets,
         "live_drawings": live_drawings,
-        "queue_length": len(room.get("question_queue", [])), # <-- Hier richtig platziert
-        "current_answer": room["question"].get("answer", "") if room.get("question") else "" # <-- Hier richtig platziert
+        "queue_length": len(room.get("question_queue", [])),
+        "current_answer": room["question"].get("answer", "") if room.get("question") else ""
     }
 
 def broadcast(code):
@@ -74,7 +74,7 @@ def create_room(data):
         "spicker_targets": {},
         "live_drawings": {},
         "default_jokers": 2,
-        "default_spickers": 2, # <-- Komma ergänzt!
+        "default_spickers": 2,
         "question_queue": []
     }
     join_room(code)
@@ -305,8 +305,7 @@ def award(data):
             socketio.emit("play_outro", {}, to=code)
         else:
             sounds = ["goof", "jewish", "loss1", "loss2", "loss3"]
-            weights = [0.05, 0.20, 0.25, 0.25, 0.25]
-            chosen_sound = random.choices(sounds, weights=weights, k=1)[0]
+            chosen_sound = random.choice(sounds)
             socketio.emit("play_damage_sound", {"sound": chosen_sound}, to=player_id)
             
     broadcast(code)
