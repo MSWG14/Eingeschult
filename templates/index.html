@@ -43,9 +43,21 @@
         <div class="toolbar">
           <button id="clearBoard" class="secondary">Tafel löschen</button>
           <button id="sendAnswer">Antwort abgeben</button>
-          <!-- HIER DEN JOKER-BUTTON EINFÜGEN -->
-          <button id="useJokerBtn" style="background: #e67e22; color: white;">🃏 Joker einsetzen (Runde skippen)</button>
+          <button id="useJokerBtn" style="background: var(--orange); color: white;">🃏 Joker einsetzen</button>
+          
+          <!-- NEU: Spicker-Elemente -->
+          <select id="spickerTargetSelect" style="padding: 6px; border-radius: 4px; background: #222; color: #fff; border: 1px solid #444;">
+            <option value="">-- Wähle Opfer zum Spicken --</option>
+          </select>
+          <button id="useSpickerBtn" style="background: #9b59b6; color: white;">🕵️ Spicker zünden</button>
+          
           <span id="sentStatus"></span>
+        </div>
+
+        <!-- NEU: Spick-Fenster, das live oder nach Abgabe das fremde Board zeigt -->
+        <div id="spickerContainer" class="hidden" style="margin-top: 15px; border: 2px dashed #9b59b6; padding: 10px; border-radius: 8px; background: rgba(155, 89, 182, 0.05);">
+          <h4 style="color: #9b59b6; margin-top: 0;">🕵️ Spick-Ansicht (<span id="spiedPlayerName">Niemand</span>)</h4>
+          <img id="spiedDrawingPreview" src="" alt="Spick-Vorschau" style="max-width: 100%; height: auto; border: 1px solid #444; border-radius: 4px; background: #fff;" />
         </div>
       </div>
       <div id="hostTools" class="hidden">
