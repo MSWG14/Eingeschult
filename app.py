@@ -302,7 +302,7 @@ def award(data):
             socketio.emit("play_outro", {}, to=code)
         else:
             sounds = ["goof", "jewish", "loss1", "loss2", "loss3"]
-            weights = [0.05, 0.05, 0.30, 0.30, 0.30]
+            weights = [0.05, 0.20, 0.25, 0.25, 0.25]
             chosen_sound = random.choices(sounds, weights=weights, k=1)[0]
             socketio.emit("play_damage_sound", {"sound": chosen_sound}, to=player_id)
             
