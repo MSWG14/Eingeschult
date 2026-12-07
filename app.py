@@ -29,13 +29,14 @@ def public_state(code):
     
     return {
         "code": code,
-        "players": [
+       "players": [
             {
                 "id": p["id"], 
                 "name": p["name"], 
                 "lives": p["lives"], 
                 "alive": p["alive"],
                 "jokers": p.get("jokers", 2),
+                "spickers": p.get("spickers", 2), # NEU
                 "joker_active": p["id"] in used_this_round,
                 "spicker_active": p["id"] in spicker_used
             }
