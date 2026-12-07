@@ -74,7 +74,7 @@ def create_room(data):
         "spicker_targets": {},
         "live_drawings": {},
         "default_jokers": 2,
-        "default_spickers": 2,
+        "default_spickers": 2, # <-- Komma ergänzt!
         "question_queue": []
     }
     join_room(code)
