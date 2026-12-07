@@ -47,6 +47,13 @@ socket.on("state", s => {
   $("codeDisplay").textContent = s.code;
   $("roundDisplay").textContent = s.round;
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
+  if ($("queueInfo")) {
+    $("queueInfo.textContent") = `${s.queue_length || 0} Fragen in Warteschlange`;
+  }
+  // Falls eine Antwort hinterlegt ist, für den Host anzeigen:
+  if (isHost && s.question && s.question.answer) {
+    $("questionBox.textContent") = `${s.question.category}: ${s.question.text} (Richtige Antwort: ${s.question.answer})`;
+  }
   
  const isHost = (role === "host");
  $("players").innerHTML = s.players.map(p => `
@@ -299,3 +306,20 @@ socket.on("play_spicker_sound", data => {
   spickerAudio.currentTime = 0;
   spickerAudio.play().catch(err => console.log("Audio blockiert:", err));
 });
+
+// Massen-Import abschicken
+if ($("importBulkBtn")) {
+  $("importBulkBtn").onclick = () => {
+    const text = $("bulkQuestionsInput").value;
+    socket.emit("import_bulk_questions", { code, text });
+    alert("Fragen wurden in die Warteschlange geladen!");
+  };
+}
+
+// Nächste Frage aus der Warteschlange starten
+if ($("nextQueueQuestionBtn")) {
+  $("nextQueueQuestionBtn").onclick = () => {
+    const timeLimit = parseInt($("timeLimitInput").value) || 30;
+    socket.emit("next_queue_question", { code, time_limit: timeLimit });
+  };
+}
