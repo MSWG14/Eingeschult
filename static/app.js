@@ -54,6 +54,7 @@ socket.on("state", s => {
         ${escapeHtml(p.name)} 
         ${p.alive ? "" : "(ausgeschieden)"}
         ${p.joker_active ? '<b style="color: var(--orange); margin-left: 6px;">(🃏 Joker aktiv)</b>' : ''}
+        ${p.spicker_active ? '<b style="color: #9b59b6; margin-left: 6px;">(🕵️ Spicker aktiv)</b>' : ''}
       </span>
       <span style="display:flex;align-items:center;gap:10px;">
         <span>❤️ ${p.lives}</span>
@@ -83,14 +84,46 @@ socket.on("state", s => {
   }
   lastQuestionText = currentQuestionText;
   
-  // Spieler-Werkzeuge verbergen, falls abgegeben oder Joker aktiv
+  // Spieler-Werkzeuge verbergen oder Spicker-Ansicht aktualisieren
   if (role === "player") {
     const hasSubmitted = s.answers.some(a => a.id === playerId);
     const myData = s.players.find(p => p.id === playerId);
     const isProtected = myData && myData.joker_active;
+    const hasSpickActive = myData && myData.spicker_active;
+
+    // Dropdown mit anderen lebenden Spielern füllen
+    const targetSelect = $("spickerTargetSelect");
+    if (targetSelect) {
+      const currentSelection = targetSelect.value;
+      targetSelect.innerHTML = '<option value="">-- Wähle Opfer zum Spicken --</option>' + 
+        s.players.filter(p => p.id !== playerId && p.alive).map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+      targetSelect.value = currentSelection;
+    }
 
     if (s.phase === "answering" && !hasSubmitted && !isProtected) {
       $("playerTools").classList.remove("hidden");
+      
+      if (hasSpickActive) {
+        if ($("useSpickerBtn")) $("useSpickerBtn").style.display = "none";
+        if ($("spickerTargetSelect")) $("spickerTargetSelect").style.display = "none";
+        if ($("useJokerBtn")) $("useJokerBtn").style.display = "none"; // Joker gesperrt!
+        
+        if ($("spickerContainer")) $("spickerContainer").classList.remove("hidden");
+        const targetId = s.spicker_targets && s.spicker_targets[playerId];
+        const targetPlayer = s.players.find(p => p.id === targetId);
+        if (targetPlayer && $("spiedPlayerName")) {
+          $("spiedPlayerName").textContent = targetPlayer.name;
+          const liveImg = s.live_drawings && s.live_drawings[targetId];
+          if (liveImg && $("spiedDrawingPreview")) {
+            $("spiedDrawingPreview").src = liveImg;
+          }
+        }
+      } else {
+        if ($("useSpickerBtn")) $("useSpickerBtn").style.display = "inline-block";
+        if ($("spickerTargetSelect")) $("spickerTargetSelect").style.display = "inline-block";
+        if ($("useJokerBtn")) $("useJokerBtn").style.display = "inline-block";
+        if ($("spickerContainer")) $("spickerContainer").classList.add("hidden");
+      }
     } else {
       $("playerTools").classList.add("hidden");
     }
@@ -147,7 +180,7 @@ ctx.strokeStyle = "#151515";
 ctx.lineWidth = 5;
 ctx.lineCap = "round";
 
-let drawing = false, last = null;
+let drawing = false, last = null, lastSend = 0;
 function pos(e){
   const r = canvas.getBoundingClientRect();
   return {
@@ -165,6 +198,13 @@ canvas.addEventListener("pointermove", e => {
   ctx.lineTo(p.x, p.y);
   ctx.stroke();
   last = p;
+
+  // Live-Zeichnung alle ~500ms fürs Spicken an den Server senden
+  const now = Date.now();
+  if (now - lastSend > 500) {
+    lastSend = now;
+    socket.emit("update_drawing", { code, drawing: canvas.toDataURL("image/jpeg", 0.5) });
+  }
 });
 canvas.addEventListener("pointerup", () => drawing = false);
 canvas.addEventListener("pointercancel", () => drawing = false);
@@ -229,6 +269,20 @@ $("useJokerBtn").onclick = () => {
     $("playerTools").classList.add("hidden");
   }
 };
+
+if ($("useSpickerBtn")) {
+  $("useSpickerBtn").onclick = () => {
+    const targetId = $("spickerTargetSelect").value;
+    if (!targetId) {
+      alert("Bitte wähle zuerst einen Spieler zum Spicken aus!");
+      return;
+    }
+    if(role === "player") {
+      socket.emit("use_spicker", { code, target_id: targetId });
+      $("sentStatus").textContent = "Spicker aktiv! Du spionierst.";
+    }
+  };
+}
 
 socket.on("play_joker_sound", data => {
   jokerAudio.currentTime = 0;
