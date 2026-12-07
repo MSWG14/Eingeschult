@@ -49,7 +49,7 @@ socket.on("state", s => {
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
   
  const isHost = (role === "host");
-  $("players").innerHTML = s.players.map(p => `
+ $("players").innerHTML = s.players.map(p => `
     <div class="player" style="align-items:center;">
       <span>
         ${escapeHtml(p.name)} 
@@ -60,6 +60,7 @@ socket.on("state", s => {
       <span style="display:flex;align-items:center;gap:10px;">
         <span>❤️ ${p.lives}</span>
         <span>🃏 ${p.jokers}</span>
+        <span>🕵️ ${p.spickers}</span>
         ${isHost ? (
           p.joker_active 
             ? '<span style="font-size:12px; color:var(--orange);">Geschützt</span>' 
@@ -157,7 +158,11 @@ function renderAnswers(){
 window.score = (id, correct) => socket.emit("award", {code, player_id: id, correct});
 window.giveBonusLife = (id) => socket.emit("award", {code, player_id: id, bonus_life: true});
 
-$("startGame").onclick = () => socket.emit("start_game", {code});
+$("startGame").onclick = () => {
+  const startJokers = parseInt($("startJokersInput").value) || 2;
+  const startSpickers = parseInt($("startSpickersInput").value) || 2;
+  socket.emit("start_game", { code, start_jokers: startJokers, start_spickers: startSpickers });
+};
 $("showQuestion").onclick = () => {
   socket.emit("show_question", {
     code,
