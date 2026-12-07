@@ -39,8 +39,6 @@ def public_state(code):
                 "spickers": p.get("spickers", 2),
                 "joker_active": p["id"] in used_this_round,
                 "spicker_active": p["id"] in spicker_used
-                "queue_length": len(room.get("question_queue", [])),
-                "current_answer": room["question"].get("answer", "") if room.get("question") else ""
             }
             for p in room["players"].values()
         ],
@@ -53,7 +51,9 @@ def public_state(code):
         "phase": room["phase"],
         "time_left": room.get("time_left", 0),
         "spicker_targets": spicker_targets,
-        "live_drawings": live_drawings
+        "live_drawings": live_drawings,
+        "queue_length": len(room.get("question_queue", [])),
+        "current_answer": room["question"].get("answer", "") if room.get("question") else ""
     }
 
 def broadcast(code):
@@ -74,7 +74,7 @@ def create_room(data):
         "spicker_targets": {},
         "live_drawings": {},
         "default_jokers": 2,
-        "default_spickers": 2
+        "default_spickers": 2,
         "question_queue": []
     }
     join_room(code)
@@ -170,7 +170,7 @@ def show_question(data):
     
     if not question:
         return
-    room["question"] = {"text": question, "category": category, "time_limit": time_limit}
+    room["question"] = {"text": question, "category": category, "answer": "", "time_limit": time_limit}
     room["answers"] = {}
     room["phase"] = "answering"
     room["time_left"] = time_limit
@@ -338,10 +338,6 @@ def disconnect():
         if room["host"] == sid and not room["players"]:
             del rooms[code]
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    socketio.run(app, host="0.0.0.0", port=port)
-
 @socketio.on("import_bulk_questions")
 def import_bulk_questions(data):
     code = data.get("code")
@@ -352,7 +348,6 @@ def import_bulk_questions(data):
     raw_text = data.get("text", "")
     lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
     
-    # In Blöcken von je 3 Zeilen parsen: [Kategorie, Frage, Antwort]
     queue = []
     for i in range(0, len(lines) - 2, 3):
         cat = lines[i]
@@ -374,7 +369,6 @@ def next_queue_question(data):
     if not queue:
         return
     
-    # Nächste Frage aus der Warteschlange nehmen (entfernen)
     next_q = queue.pop(0)
     
     try:
@@ -391,7 +385,7 @@ def next_queue_question(data):
     }
     room["answers"] = {}
     room["phase"] = "answering"
-    room["time_limit"] = time_limit
+    room["time_left"] = time_limit
     room["joker_used_this_round"] = set()
     room["spicker_used_this_round"] = set()
     room["spicker_targets"] = {}
@@ -399,3 +393,7 @@ def next_queue_question(data):
     
     broadcast(code)
     socketio.start_background_task(run_timer, code, room["round"], time_limit)
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    socketio.run(app, host="0.0.0.0", port=port)
