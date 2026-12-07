@@ -47,16 +47,18 @@ socket.on("state", s => {
   $("codeDisplay").textContent = s.code;
   $("roundDisplay").textContent = s.round;
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
-  if ($("queueInfo")) {
-    $("queueInfo.textContent") = `${s.queue_length || 0} Fragen in Warteschlange`;
-  }
-  // Falls eine Antwort hinterlegt ist, für den Host anzeigen:
-  if (isHost && s.question && s.question.answer) {
-    $("questionBox.textContent") = `${s.question.category}: ${s.question.text} (Richtige Antwort: ${s.question.answer})`;
-  }
   
- const isHost = (role === "host");
- $("players").innerHTML = s.players.map(p => `
+  const isHost = (role === "host");
+
+  if ($("queueInfo")) {
+    $("queueInfo").textContent = `${s.queue_length || 0} Fragen in Warteschlange`;
+  }
+
+  if (isHost && s.question && s.question.answer) {
+    $("questionBox").textContent = `${s.question.category}: ${s.question.text} (Antwort: ${s.question.answer})`;
+  }
+
+  $("players").innerHTML = s.players.map(p => `
     <div class="player" style="align-items:center;">
       <span>
         ${escapeHtml(p.name)} 
@@ -83,9 +85,10 @@ socket.on("state", s => {
   else if(s.phase === "playing") phaseText = "Bereit für nächste Frage";
   $("mainTitle").textContent = phaseText;
   
-  $("questionBox").textContent = s.question ? `${s.question.category}: ${s.question.text}` : "Warte auf den Moderator …";
+  if (!isHost || !s.question || !s.question.answer) {
+    $("questionBox").textContent = s.question ? `${s.question.category}: ${s.question.text}` : "Warte auf den Moderator …";
+  }
 
-  // Schul-Gong abspielen, sobald eine neue Frage freigegeben wird
   const currentQuestionText = s.question ? s.question.text : null;
   if (s.phase === "answering" && currentQuestionText && currentQuestionText !== lastQuestionText) {
     gongAudio.currentTime = 0;
@@ -93,14 +96,12 @@ socket.on("state", s => {
   }
   lastQuestionText = currentQuestionText;
   
-  // Spieler-Werkzeuge verbergen oder Spicker-Ansicht aktualisieren
   if (role === "player") {
     const hasSubmitted = s.answers.some(a => a.id === playerId);
     const myData = s.players.find(p => p.id === playerId);
     const isProtected = myData && myData.joker_active;
     const hasSpickActive = myData && myData.spicker_active;
 
-    // Dropdown mit anderen lebenden Spielern füllen
     const targetSelect = $("spickerTargetSelect");
     if (targetSelect) {
       const currentSelection = targetSelect.value;
@@ -115,7 +116,7 @@ socket.on("state", s => {
       if (hasSpickActive) {
         if ($("useSpickerBtn")) $("useSpickerBtn").style.display = "none";
         if ($("spickerTargetSelect")) $("spickerTargetSelect").style.display = "none";
-        if ($("useJokerBtn")) $("useJokerBtn").style.display = "none"; // Joker gesperrt!
+        if ($("useJokerBtn")) $("useJokerBtn").style.display = "none";
         
         if ($("spickerContainer")) $("spickerContainer").classList.remove("hidden");
         const targetId = s.spicker_targets && s.spicker_targets[playerId];
@@ -212,7 +213,6 @@ canvas.addEventListener("pointermove", e => {
   ctx.stroke();
   last = p;
 
-  // Live-Zeichnung alle ~500ms fürs Spicken an den Server senden
   const now = Date.now();
   if (now - lastSend > 500) {
     lastSend = now;
@@ -301,13 +301,12 @@ socket.on("play_joker_sound", data => {
   jokerAudio.currentTime = 0;
   jokerAudio.play().catch(err => console.log("Audio blockiert:", err));
 });
-// Spicker-Sound für alle abspielen
+
 socket.on("play_spicker_sound", data => {
   spickerAudio.currentTime = 0;
   spickerAudio.play().catch(err => console.log("Audio blockiert:", err));
 });
 
-// Massen-Import abschicken
 if ($("importBulkBtn")) {
   $("importBulkBtn").onclick = () => {
     const text = $("bulkQuestionsInput").value;
@@ -316,7 +315,6 @@ if ($("importBulkBtn")) {
   };
 }
 
-// Nächste Frage aus der Warteschlange starten
 if ($("nextQueueQuestionBtn")) {
   $("nextQueueQuestionBtn").onclick = () => {
     const timeLimit = parseInt($("timeLimitInput").value) || 30;
