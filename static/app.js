@@ -83,7 +83,7 @@ socket.on("state", s => {
   }
   lastQuestionText = currentQuestionText;
   
-  // Spieler-Werkzeuge (Whiteboard/Buttons) verbergen, falls abgegeben wurde ODER Joker aktiv ist
+  // Spieler-Werkzeuge verbergen, falls abgegeben oder Joker aktiv
   if (role === "player") {
     const hasSubmitted = s.answers.some(a => a.id === playerId);
     const myData = s.players.find(p => p.id === playerId);
@@ -150,4 +150,87 @@ ctx.lineCap = "round";
 let drawing = false, last = null;
 function pos(e){
   const r = canvas.getBoundingClientRect();
-  return {x: (e.clientX - r.left) * canvas.width / r.width
+  return {
+    x: (e.clientX - r.left) * canvas.width / r.width, 
+    y: (e.clientY - r.top) * canvas.height / r.height
+  };
+}
+
+canvas.addEventListener("pointerdown", e => { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => {
+  if(!drawing) return;
+  const p = pos(e);
+  ctx.beginPath();
+  ctx.moveTo(last.x, last.y);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  last = p;
+});
+canvas.addEventListener("pointerup", () => drawing = false);
+canvas.addEventListener("pointercancel", () => drawing = false);
+
+$("clearBoard").onclick = () => {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+};
+
+function submitMyAnswer() {
+  if(role !== "player") return;
+  socket.emit("submit_answer", {code, drawing: canvas.toDataURL("image/jpeg", 0.65)});
+  $("sentStatus").textContent = "Antwort abgegeben!";
+  $("playerTools").classList.add("hidden");
+}
+
+$("sendAnswer").onclick = submitMyAnswer;
+
+let lastPhase = "lobby";
+socket.on("state", s => {
+  if(lastPhase === "answering" && s.phase === "revealed" && role === "player") {
+    submitMyAnswer();
+  }
+  lastPhase = s.phase;
+});
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+socket.on("force_submit", () => {
+  if (role === "player") {
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
+    socket.emit("submit_answer", { code, drawing: dataUrl });
+    $("playerTools").classList.add("hidden");
+  }
+});
+
+socket.on("play_outro", () => {
+  outroAudio.currentTime = 0;
+  outroAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
+
+socket.on("play_damage_sound", data => {
+  const soundName = data.sound;
+  if (damageAudios[soundName]) {
+    damageAudios[soundName].currentTime = 0;
+    damageAudios[soundName].play().catch(err => console.log("Audio blockiert:", err));
+  }
+});
+
+socket.on("play_countdown", () => {
+  countdownAudio.currentTime = 0;
+  countdownAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
+
+$("useJokerBtn").onclick = () => {
+  if(role === "player") {
+    socket.emit("use_joker", {code});
+    $("sentStatus").textContent = "Joker eingesetzt! Runde geskippt.";
+    $("playerTools").classList.add("hidden");
+  }
+};
+
+socket.on("play_joker_sound", data => {
+  jokerAudio.currentTime = 0;
+  jokerAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
