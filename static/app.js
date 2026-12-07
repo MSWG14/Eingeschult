@@ -44,11 +44,12 @@ socket.on("error_message", d => $("homeError").textContent = d.message);
 
 socket.on("state", s => {
   if(!s) return;
+  const isHost = (role === "host");
+  
   $("codeDisplay").textContent = s.code;
   $("roundDisplay").textContent = s.round;
   $("timerDisplay").textContent = s.time_left !== undefined ? s.time_left + "s" : "--";
   
-  const isHost = (role === "host");
 
   if ($("queueInfo")) {
     $("queueInfo").textContent = `${s.queue_length || 0} Fragen in Warteschlange`;
