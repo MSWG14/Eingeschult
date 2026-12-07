@@ -102,16 +102,25 @@ def start_game(data):
     room = rooms.get(code)
     if not room or room["host"] != request.sid:
         return
+    
+    # Werte aus dem Frontend auslesen (mit Fallback auf 2)
+    try:
+        room["default_jokers"] = int(data.get("start_jokers", 2))
+    except:
+        room["default_jokers"] = 2
+        
+    try:
+        room["default_spickers"] = int(data.get("start_spickers", 2))
+    except:
+        room["default_spickers"] = 2
+        
+    # Aktualisiere direkt alle bereits beigetretenen Spieler mit diesen Startwerten
+    for p in room["players"].values():
+        p["jokers"] = room["default_jokers"]
+        p["spickers"] = room["default_spickers"]
+
     room["phase"] = "playing"
     broadcast(code)
-
-def run_timer(code, round_num, duration):
-    for remaining in range(duration, -1, -1):
-        room = rooms.get(code)
-        if not room or room["round"] != round_num or room["phase"] != "answering":
-            break
-        room["time_left"] = remaining
-        broadcast(code)
         
         if remaining == 9:
             socketio.emit("play_countdown", {}, to=code)
