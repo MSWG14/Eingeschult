@@ -39,6 +39,8 @@ def public_state(code):
                 "spickers": p.get("spickers", 2),
                 "joker_active": p["id"] in used_this_round,
                 "spicker_active": p["id"] in spicker_used
+                "queue_length": len(room.get("question_queue", [])),
+                "current_answer": room["question"].get("answer", "") if room.get("question") else ""
             }
             for p in room["players"].values()
         ],
@@ -73,6 +75,7 @@ def create_room(data):
         "live_drawings": {},
         "default_jokers": 2,
         "default_spickers": 2
+        "question_queue": []
     }
     join_room(code)
     emit("room_created", {"code": code})
@@ -338,3 +341,61 @@ def disconnect():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     socketio.run(app, host="0.0.0.0", port=port)
+
+@socketio.on("import_bulk_questions")
+def import_bulk_questions(data):
+    code = data.get("code")
+    room = rooms.get(code)
+    if not room or room["host"] != request.sid:
+        return
+    
+    raw_text = data.get("text", "")
+    lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
+    
+    # In Blöcken von je 3 Zeilen parsen: [Kategorie, Frage, Antwort]
+    queue = []
+    for i in range(0, len(lines) - 2, 3):
+        cat = lines[i]
+        q = lines[i+1]
+        ans = lines[i+2]
+        queue.append({"category": cat, "text": q, "answer": ans})
+        
+    room["question_queue"] = queue
+    broadcast(code)
+
+@socketio.on("next_queue_question")
+def next_queue_question(data):
+    code = data.get("code")
+    room = rooms.get(code)
+    if not room or room["host"] != request.sid:
+        return
+    
+    queue = room.get("question_queue", [])
+    if not queue:
+        return
+    
+    # Nächste Frage aus der Warteschlange nehmen (entfernen)
+    next_q = queue.pop(0)
+    
+    try:
+        time_limit = int(data.get("time_limit", 30))
+    except:
+        time_limit = 30
+    time_limit = max(5, min(300, time_limit))
+    
+    room["question"] = {
+        "text": next_q["text"], 
+        "category": next_q["category"], 
+        "answer": next_q["answer"], 
+        "time_limit": time_limit
+    }
+    room["answers"] = {}
+    room["phase"] = "answering"
+    room["time_limit"] = time_limit
+    room["joker_used_this_round"] = set()
+    room["spicker_used_this_round"] = set()
+    room["spicker_targets"] = {}
+    room["live_drawings"] = {}
+    
+    broadcast(code)
+    socketio.start_background_task(run_timer, code, room["round"], time_limit)
