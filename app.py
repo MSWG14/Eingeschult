@@ -52,8 +52,8 @@ def public_state(code):
         "time_left": room.get("time_left", 0),
         "spicker_targets": spicker_targets,
         "live_drawings": live_drawings,
-        "queue_length": len(room.get("question_queue", [])),
-        "current_answer": room["question"].get("answer", "") if room.get("question") else ""
+        "queue_length": len(room.get("question_queue", [])), # <-- Hier richtig platziert
+        "current_answer": room["question"].get("answer", "") if room.get("question") else "" # <-- Hier richtig platziert
     }
 
 def broadcast(code):
