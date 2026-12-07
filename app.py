@@ -22,8 +22,10 @@ def public_state(code):
     if not room:
         return None
     
-    # Eine Liste der Spieler, die in dieser Runde einen Joker genutzt haben
     used_this_round = room.get("joker_used_this_round", set())
+    spicker_used = room.get("spicker_used_this_round", set())
+    spicker_targets = room.get("spicker_targets", {})
+    live_drawings = room.get("live_drawings", {})
     
     return {
         "code": code,
@@ -34,7 +36,8 @@ def public_state(code):
                 "lives": p["lives"], 
                 "alive": p["alive"],
                 "jokers": p.get("jokers", 2),
-                "joker_active": p["id"] in used_this_round # NEU: Sendet an alle, ob Joker aktiv ist
+                "joker_active": p["id"] in used_this_round,
+                "spicker_active": p["id"] in spicker_used
             }
             for p in room["players"].values()
         ],
@@ -45,7 +48,9 @@ def public_state(code):
             for a in room["answers"].values()
         ],
         "phase": room["phase"],
-        "time_left": room.get("time_left", 0)
+        "time_left": room.get("time_left", 0),
+        "spicker_targets": spicker_targets,
+        "live_drawings": live_drawings
     }
 
 def broadcast(code):
@@ -61,7 +66,10 @@ def create_room(data):
     rooms[code] = {
         "host": request.sid, "players": {}, "question": None,
         "round": 1, "answers": {}, "phase": "lobby", "time_left": 0,
-        "joker_used_this_round": set()
+        "joker_used_this_round": set(),
+        "spicker_used_this_round": set(),
+        "spicker_targets": {},
+        "live_drawings": {}
     }
     join_room(code)
     emit("room_created", {"code": code})
@@ -76,7 +84,6 @@ def handle_join(data):
         emit("error_message", {"message": "Diesen Spielcode gibt es nicht."})
         return
     player_id = request.sid
-    # Jeder Spieler startet mit 3 Leben und 2 Jokern
     room["players"][player_id] = {"id": player_id, "name": name, "lives": 3, "alive": True, "jokers": 2}
     join_room(code)
     emit("joined", {"code": code, "player_id": player_id})
@@ -131,135 +138,4 @@ def show_question(data):
         time_limit = int(data.get("time_limit", 30))
     except:
         time_limit = 30
-    time_limit = max(5, min(300, time_limit))
-    
-    if not question:
-        return
-    room["question"] = {"text": question, "category": category, "time_limit": time_limit}
-    room["answers"] = {}
-    room["phase"] = "answering"
-    room["time_left"] = time_limit
-    room["joker_used_this_round"] = set() # Joker-Beschränkung für die neue Runde zurücksetzen
-    broadcast(code)
-    socketio.start_background_task(run_timer, code, room["round"], time_limit)
-
-@socketio.on("submit_answer")
-def submit_answer(data):
-    code = data.get("code")
-    room = rooms.get(code)
-    if not room or request.sid not in room["players"]:
-        return
-    player = room["players"][request.sid]
-    if not player["alive"] or room["phase"] != "answering":
-        return
-    drawing = str(data.get("drawing", ""))[:1_500_000]
-    room["answers"][request.sid] = {
-        "id": request.sid, "name": player["name"], "drawing": drawing
-    }
-    socketio.emit("answer_received", {"name": player["name"]}, to=room["host"])
-    broadcast(code)
-
-@socketio.on("use_joker")
-def use_joker(data):
-    code = data.get("code")
-    room = rooms.get(code)
-    if not room or room["phase"] != "answering":
-        return
-    
-    player_id = request.sid
-    player = room["players"].get(player_id)
-    
-    if player and player["alive"] and player.get("jokers", 0) > 0:
-        if "joker_used_this_round" not in room:
-            room["joker_used_this_round"] = set()
-            
-        if player_id not in room["joker_used_this_round"]:
-            player["jokers"] -= 1
-            room["joker_used_this_round"].add(player_id)
-            
-            room["answers"][player_id] = {
-                "id": player_id,
-                "name": player["name"],
-                "drawing": ""
-            }
-            
-            socketio.emit("play_joker_sound", {"name": player["name"]}, to=code)
-            broadcast(code)
-
-@socketio.on("reveal_answers")
-def reveal_answers(data):
-    code = data.get("code")
-    room = rooms.get(code)
-    if not room or room["host"] != request.sid:
-        return
-    room["phase"] = "revealed"
-    room["time_left"] = 0
-    answers_data = [
-        {"id": a["id"], "name": a["name"], "drawing": a["drawing"]}
-        for a in room["answers"].values()
-    ]
-    socketio.emit("answers_revealed", answers_data, to=code)
-    broadcast(code)
-
-@socketio.on("award")
-def award(data):
-    code = data.get("code")
-    room = rooms.get(code)
-    if not room or room["host"] != request.sid:
-        return
-    
-    player_id = data.get("player_id")
-    player = room["players"].get(player_id)
-    if not player:
-        return
-    
-    if data.get("bonus_life"):
-        player["lives"] += 1
-        if player["lives"] > 0:
-            player["alive"] = True
-    elif not data.get("correct"):
-        # NEU: Prüfen, ob der Spieler in dieser Runde einen Joker eingesetzt hat -> Abzug verbieten!
-        used_this_round = room.get("joker_used_this_round", set())
-        if player_id in used_this_round:
-            return # Abbruch: Kein Leben abziehen, da durch Joker geschützt!
-            
-        player["lives"] = max(0, player["lives"] - 1)
-        
-        if player["lives"] == 0:
-            player["alive"] = False
-            socketio.emit("play_outro", {}, to=code)
-        else:
-            sounds = ["goof", "jewish", "loss1", "loss2", "loss3"]
-            weights = [0.05, 0.05, 0.30, 0.30, 0.30]
-            chosen_sound = random.choices(sounds, weights=weights, k=1)[0]
-            socketio.emit("play_damage_sound", {"sound": chosen_sound}, to=player_id)
-            
-    broadcast(code)
-
-@socketio.on("next_question")
-def next_question(data):
-    code = data.get("code")
-    room = rooms.get(code)
-    if not room or room["host"] != request.sid:
-        return
-    room["question"] = None
-    room["answers"] = {}
-    room["round"] += 1
-    room["phase"] = "playing"
-    room["time_left"] = 0
-    room["joker_used_this_round"] = set()
-    broadcast(code)
-
-@socketio.on("disconnect")
-def disconnect():
-    sid = request.sid
-    for code, room in list(rooms.items()):
-        if sid in room["players"]:
-            del room["players"][sid]
-            broadcast(code)
-        if room["host"] == sid and not room["players"]:
-            del rooms[code]
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    socketio.run(app, host="0.0.0.0", port=port)
+    time_
