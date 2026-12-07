@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const gongAudio = new Audio("/static/sounds/gong.mp3");
 const outroAudio = new Audio("/static/sounds/outro.mp3");
 const jokerAudio = new Audio("/static/sounds/joker.mp3");
+const spickerAudio = new Audio("/static/sounds/spicker.mp3");
 const damageAudios = {
   "goof": new Audio("/static/sounds/goof.mp3"),
   "jewish": new Audio("/static/sounds/jewish.mp3"),
@@ -287,4 +288,9 @@ if ($("useSpickerBtn")) {
 socket.on("play_joker_sound", data => {
   jokerAudio.currentTime = 0;
   jokerAudio.play().catch(err => console.log("Audio blockiert:", err));
+});
+// Spicker-Sound für alle abspielen
+socket.on("play_spicker_sound", data => {
+  spickerAudio.currentTime = 0;
+  spickerAudio.play().catch(err => console.log("Audio blockiert:", err));
 });
