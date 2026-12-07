@@ -225,12 +225,15 @@ def use_spicker(data):
     used_jokers = room.get("joker_used_this_round", set())
     used_spickers = room.get("spicker_used_this_round", set())
     
-    # Spicker nur möglich, wenn Spieler lebt, kein Joker genutzt wurde und noch nicht gespickt wurde
     if player and player["alive"] and player_id not in used_jokers and player_id not in used_spickers:
         if "spicker_used_this_round" not in room:
             room["spicker_used_this_round"] = set()
         room["spicker_used_this_round"].add(player_id)
         room["spicker_targets"][player_id] = target_id
+        
+        # NEU: Spicker-Sound für ALLE im Raum abspielen
+        socketio.emit("play_spicker_sound", {"name": player["name"]}, to=code)
+        
         broadcast(code)
 
 @socketio.on("reveal_answers")
